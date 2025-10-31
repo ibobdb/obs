@@ -1,0 +1,57 @@
+version: '3.9'
+
+services:
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: obs-backend
+    depends_on:
+      - db
+    restart: always
+    ports:
+      - '8000:8000'
+    env_file:
+      - ./backend/.env
+    volumes:
+      - ./backend:/app
+    networks:
+      - app-network
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: obs-frontend
+    restart: always
+    ports:
+      - '3000:80'
+    environment:
+      - VITE_API_BASE=http://localhost:8000/api
+    volumes:
+      - ./frontend:/app
+    depends_on:
+      - backend
+    networks:
+      - app-network
+  db:
+    image: postgres:15-alpine
+    container_name: obs-db
+    restart: always
+    environment:
+      POSTGRES_USER: ibobdb
+      POSTGRES_PASSWORD: P@ssw0rd
+      POSTGRES_DB: stock_analysis
+    ports:
+      - '5433:5432'
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./init.sql:/docker-entrypoint-initdb.d/init.sql
+    networks:
+      - app-network
+
+networks:
+  app-network:
+    driver: bridge
+volumes:
+  postgres_data:
